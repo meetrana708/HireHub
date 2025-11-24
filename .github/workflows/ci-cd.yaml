@@ -1,0 +1,81 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches:
+      - main
+
+env:
+  AWS_REGION: ${{ secrets.AWS_REGION }}
+  ECR_REGISTRY: ${{ secrets.ECR_REGISTRY }}
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v3
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v2
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        id: ecr-login
+        uses: aws-actions/amazon-ecr-login@v1
+
+      # Build and push job service image
+      - name: Build job-service Docker image
+        run: |
+          docker build -t $ECR_REGISTRY/job-service:${{ github.sha }} -f job-service/Dockerfile job-service
+          docker push $ECR_REGISTRY/job-service:${{ github.sha }}
+
+      # Build and push application service image
+      - name: Build application-service Docker image
+        run: |
+          docker build -t $ECR_REGISTRY/application-service:${{ github.sha }} -f application-service/Dockerfile application-service
+          docker push $ECR_REGISTRY/application-service:${{ github.sha }}
+
+      # Build and push user service image
+      - name: Build user-service Docker image
+        run: |
+          docker build -t $ECR_REGISTRY/user-service:${{ github.sha }} -f user-service/Dockerfile user-service
+          docker push $ECR_REGISTRY/user-service:${{ github.sha }}
+
+      # Build and push frontend image
+      - name: Build frontend Docker image
+        run: |
+          docker build -t $ECR_REGISTRY/frontend:${{ github.sha }} -f frontend/Dockerfile frontend
+          docker push $ECR_REGISTRY/frontend:${{ github.sha }}
+
+      # Set up kubectl
+      - name: Setup kubectl
+        uses: azure/setup-kubectl@v3
+        with:
+          version: "v1.27.1"
+
+      # Set kubeconfig using secret. The secret should contain the base64 encoded KUBECONFIG file for EKS
+      - name: Write kubeconfig
+        run: |
+          echo "$KUBE_CONFIG_DATA" | base64 -d > $HOME/.kube/config
+        env:
+          KUBE_CONFIG_DATA: ${{ secrets.KUBE_CONFIG_DATA }}
+
+      # Deploy to EKS
+      - name: Deploy microservices to EKS
+        run: |
+          # Substitute image placeholders with actual image tags in manifests
+          for file in k8s/*deployment.yaml; do
+            sed -e "s@<JOB_SERVICE_IMAGE>@$ECR_REGISTRY/job-service:${{ github.sha }}@" \
+                -e "s@<APPLICATION_SERVICE_IMAGE>@$ECR_REGISTRY/application-service:${{ github.sha }}@" \
+                -e "s@<USER_SERVICE_IMAGE>@$ECR_REGISTRY/user-service:${{ github.sha }}@" \
+                -e "s@<FRONTEND_IMAGE>@$ECR_REGISTRY/frontend:${{ github.sha }}@" \
+                $file | kubectl apply -f -
+          done
+          # Apply services (these do not contain image references)
+          for file in k8s/*service.yaml; do
+            kubectl apply -f $file
+          done

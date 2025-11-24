@@ -1,0 +1,47 @@
+version: '3.8'
+
+services:
+  mongo:
+    image: mongo:6
+    container_name: hirehub-mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+
+  job-service:
+    build:
+      context: ./job-service
+    environment:
+      - MONGODB_URI=mongodb://mongo:27017/job-service
+      - PORT=3001
+    ports:
+      - "3001:3001"
+    depends_on:
+      - mongo
+
+  application-service:
+    build:
+      context: ./application-service
+    environment:
+      - MONGODB_URI=mongodb://mongo:27017/application-service
+      - PORT=3002
+    ports:
+      - "3002:3002"
+    depends_on:
+      - mongo
+
+  user-service:
+    build:
+      context: ./user-service
+    environment:
+      - MONGODB_URI=mongodb://mongo:27017/user-service
+      - PORT=3003
+    ports:
+      - "3003:3003"
+    depends_on:
+      - mongo
+
+volumes:
+  mongo-data:
+    driver: local

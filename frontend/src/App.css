@@ -1,0 +1,93 @@
+body {
+  font-family: Arial, sans-serif;
+  margin: 0;
+  padding: 0;
+  background-color: #f9f9f9;
+}
+
+.navbar {
+  background-color: #283593;
+  color: #fff;
+  padding: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.navbar a {
+  color: #fff;
+  text-decoration: none;
+  margin-left: 1rem;
+}
+
+.job-list {
+  padding: 2rem;
+}
+
+.job-list ul {
+  list-style: none;
+  padding: 0;
+}
+
+.job-item {
+  background-color: #fff;
+  margin-bottom: 1rem;
+  padding: 1rem;
+  border-radius: 4px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.job-item h3 {
+  margin-top: 0;
+}
+
+.job-item a {
+  display: inline-block;
+  margin-top: 0.5rem;
+  color: #283593;
+  text-decoration: none;
+  font-weight: bold;
+}
+
+.job-detail {
+  padding: 2rem;
+}
+
+.application-form {
+  padding: 2rem;
+}
+
+.application-form form > div {
+  margin-bottom: 1rem;
+}
+
+.application-form label {
+  display: block;
+  font-weight: bold;
+  margin-bottom: 0.25rem;
+}
+
+.application-form input,
+.application-form textarea {
+  width: 100%;
+  padding: 0.5rem;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+}
+
+.application-form button {
+  background-color: #283593;
+  color: #fff;
+  border: none;
+  padding: 0.75rem 1.5rem;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.success {
+  color: green;
+}
+
+.error {
+  color: red;
+}
